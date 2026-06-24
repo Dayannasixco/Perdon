@@ -1,0 +1,412 @@
+<style>
+  * { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+  }
+
+  body { 
+    background: linear-gradient(-45deg, #1e1b4b, #311042, #111827, #3b0764);
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    overflow-x: hidden;
+  }
+
+  @keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  #scene {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 400px;
+    padding: 2rem;
+  }
+
+  #mailbox-wrap {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    user-select: none;
+    filter: drop-shadow(0 15px 25px rgba(0,0,0,0.5));
+  }
+  
+  #mailbox-wrap:hover {
+    transform: translateY(-5px) scale(1.03);
+  }
+  
+  #mailbox-wrap:active { 
+    transform: scale(0.95); 
+  }
+
+  .hint {
+    font-size: 14px;
+    font-weight: 500;
+    color: #e9d5ff;
+    margin-top: 1.5rem;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.07);
+    padding: 8px 16px;
+    border-radius: 20px;
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    animation: pulse 2s infinite;
+    letter-spacing: 0.5px;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+  /* ---- OVERLAY ---- */
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 10, 25, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  #overlay.show { display: flex; }
+
+  /* ---- ENVELOPE ---- */
+  #envelope-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    cursor: pointer;
+    perspective: 1000px;
+    animation: zoomIn 0.4s ease;
+  }
+
+  @keyframes zoomIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .env-body {
+    width: 100%;
+    height: 200px; /* Definimos una altura fija para contener bien los elementos */
+    border-radius: 12px;
+    overflow: visible;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    position: relative;
+    background: #fdfa7d; 
+    border: 1px solid #fef08a;
+  }
+
+  /* REPARADO: Se ajustó el posicionamiento y proporciones de la solapa */
+  .env-flap {
+    width: 0;
+    height: 0;
+    border-left: 159px solid transparent;
+    border-right: 159px solid transparent;
+    border-top: 95px solid #facc15;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top center;
+    transition: transform 0.5s ease;
+    z-index: 2; /* Pasa por detrás del texto frontal al estar cerrado */
+  }
+  
+  @media (max-width: 360px) {
+    .env-flap {
+      border-left-width: 143px;
+      border-right-width: 143px;
+    }
+  }
+
+  .env-flap.open {
+    transform: rotateX(180deg);
+    z-index: 1;
+  }
+
+  /* REPARADO: Quitamos el clip-path problemático y ajustamos el posicionamiento absoluto */
+  .env-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 2rem 1rem;
+    border-radius: 0 0 12px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3; /* Asegura que la parte inferior quede al frente */
+  }
+
+  /* REPARADO: Mayor z-index para que la etiqueta nunca sea tapada */
+  .env-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #b45309;
+    text-align: center;
+    letter-spacing: 1px;
+    background: rgba(255,255,255,0.95); /* Un fondo un poco más sólido para legibilidad */
+    padding: 8px 20px;
+    border-radius: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 4; 
+    position: relative;
+  }
+
+  /* ---- CARTA ---- */
+  #letter {
+    display: none;
+    width: 100%;
+    max-width: 350px;
+    background: #fffdf9;
+    border-radius: 16px;
+    padding: 1.8rem 1.5rem;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    animation: slideUp 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+    max-height: 85vh;
+    overflow-y: auto;
+    border: 1px solid #fef3c7;
+  }
+  #letter.show { display: block; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(50px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .letter-top {
+    text-align: center;
+    margin-bottom: 1.2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px dashed #fcd34d;
+  }
+
+  .letter-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #7c2d12;
+    font-family: Georgia, serif;
+    margin-bottom: 0.3rem;
+  }
+
+  .letter-subtitle {
+    font-size: 11px;
+    color: #b45309;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .letter-body {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #451a03;
+    font-family: Georgia, serif;
+    white-space: pre-wrap;
+    text-align: justify;
+  }
+
+  .letter-footer {
+    margin-top: 1.5rem;
+    text-align: right;
+    font-size: 14px;
+    font-style: italic;
+    font-weight: 600;
+    color: #7c2d12;
+    font-family: Georgia, serif;
+  }
+
+  .hearts {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 1.2rem;
+    font-size: 18px;
+  }
+
+  .close-btn {
+    display: block;
+    margin: 1.5rem auto 0;
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 32px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+    transition: all 0.2s;
+  }
+  .close-btn:hover { 
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(220, 38, 38, 0.4);
+  }
+
+  /* Emojis voladores */
+  .star {
+    position: fixed;
+    pointer-events: none;
+    animation: sparkle 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    font-size: 24px;
+    z-index: 200;
+  }
+  @keyframes sparkle {
+    0%   { opacity: 0; transform: scale(0.5) translate(0, 0); }
+    20%  { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.2) translate(var(--tx), var(--ty)); }
+  }
+
+  #letter::-webkit-scrollbar {
+    width: 5px;
+  }
+  #letter::-webkit-scrollbar-thumb {
+    background: #fcd34d;
+    border-radius: 10px;
+  }
+</style>
+
+<div id="scene">
+  <div id="mailbox-wrap" onclick="openMailbox()" role="button" aria-label="Abrir buzón">
+    <svg width="150" height="200" viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="boxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ec4899" />
+          <stop offset="100%" stop-color="#db2777" />
+        </linearGradient>
+        <linearGradient id="roofGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f43f5e" />
+          <stop offset="100%" stop-color="#e11d48" />
+        </linearGradient>
+        <linearGradient id="postGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#4b5563" />
+          <stop offset="100%" stop-color="#1f2937" />
+        </linearGradient>
+      </defs>
+      
+      <rect x="72" y="160" width="16" height="60" rx="2" fill="url(#postGrad)"/>
+      <rect x="30" y="152" width="100" height="10" rx="4" fill="#111827"/>
+      <rect x="20" y="70" width="120" height="85" rx="10" fill="url(#boxGrad)"/>
+      <path d="M20 70 C20 20, 140 20, 140 70 Z" fill="url(#roofGrad)"/>
+      <rect x="35" y="65" width="90" height="8" rx="4" fill="#4c0519"/>
+      <rect x="40" y="85" width="80" height="67" rx="8" fill="#f43f5e"/>
+      <path d="M80 122 C80 118 85 115 88 119 C91 115 96 118 96 122 C96 128 88 134 88 134 C88 134 80 128 80 122Z" fill="#ffffff"/>
+      <rect x="138" y="60" width="6" height="40" rx="2" fill="#facc15" transform="rotate(-20 138 100)"/>
+      <rect x="132" y="45" width="18" height="18" rx="4" fill="#e11d48" transform="rotate(-20 138 100)"/>
+    </svg>
+  </div>
+  <p class="hint">✉️ Toca el buzón para abrir</p>
+</div>
+
+<!-- OVERLAY -->
+<div id="overlay" onclick="handleOverlayClick(event)">
+
+  <!-- ENVELOPE -->
+  <div id="envelope-wrap">
+    <div class="env-body" id="env-body">
+      <div class="env-flap" id="env-flap"></div>
+      <div class="env-bottom">
+        <span class="env-label">💜 De: Tu esposita 💜</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LETTER -->
+  <div id="letter">
+    <div class="letter-top">
+      <div class="letter-title">Perdón</div>
+      <div class="letter-subtitle">con todo mi corazón</div>
+    </div>
+    <div class="letter-body">Perdón mi amor si soy un desastre...
+
+Te amo de una manera inexplicable. Tengo miedo — últimamente te he notado algo raro y mi mente me dice que es mi culpa. Me cuestiono, me convenzo de que quizás hice algo malo.
+
+Yo sufro de ansiedad. Ya no me quiero medicar — me mediqué por mucho tiempo, por eso cuesta que esa sensación se vaya.
+
+Sé que soy un desastre… y este desastre te ama.
+
+Si algo me duele, mejor me lo trago, porque no quiero que te sientas mal por mi culpa. Yo siempre estará para ti. Solo quiero que seas tú, siempre. Haré lo posible para que cualquier problema se solucione.
+
+Encontré en ti el amor que jamás había recibido. Siempre fui excluida, y desde que te conocí supe que serías el amor de mi vida. Y por más difícil que sea… me quedo contigo. Jamás te soltaré la mano.
+
+Tú y yo contra el mundo. 🌍</div>
+    <div class="letter-footer">Att: Tu futura esposita 💍</div>
+    <div class="hearts">💜 🌸 💜 🌸 💜</div>
+    <button class="close-btn" onclick="closeAll()">Cerrar</button>
+  </div>
+
+</div>
+
+<script>
+  let envelopeOpened = false;
+
+  function openMailbox() {
+    spawnStars();
+    document.getElementById('overlay').classList.add('show');
+    document.getElementById('envelope-wrap').style.display = 'block';
+    document.getElementById('letter').classList.remove('show');
+    envelopeOpened = false;
+    document.getElementById('env-flap').classList.remove('open');
+  }
+
+  function handleOverlayClick(e) {
+    if (!envelopeOpened) {
+      const envEl = document.getElementById('envelope-wrap');
+      if (envEl && envEl.contains(e.target)) {
+        openEnvelope();
+        return;
+      }
+    }
+    if (e.target === document.getElementById('overlay')) {
+      closeAll();
+    }
+  }
+
+  function openEnvelope() {
+    envelopeOpened = true;
+    document.getElementById('env-flap').classList.add('open');
+    setTimeout(() => {
+      document.getElementById('envelope-wrap').style.display = 'none';
+      document.getElementById('letter').classList.add('show');
+    }, 600);
+  }
+
+  function closeAll() {
+    document.getElementById('overlay').classList.remove('show');
+    document.getElementById('letter').classList.remove('show');
+    envelopeOpened = false;
+  }
+
+  function spawnStars() {
+    const emojis = ['💜','✨','🌸','❤️','💖','💫'];
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement('span');
+      s.className = 'star';
+      s.textContent = emojis[i % emojis.length];
+      
+      const x = window.innerWidth / 2;
+      const y = window.innerHeight / 2;
+      
+      const tx = (Math.random() - 0.5) * 200 + 'px';
+      const ty = (Math.random() - 0.5) * 200 - 100 + 'px';
+      
+      s.style.left = x + 'px';
+      s.style.top = y + 'px';
+      s.style.setProperty('--tx', tx);
+      s.style.setProperty('--ty', ty);
+      
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 1200);
+    }
+  }
+</script>
